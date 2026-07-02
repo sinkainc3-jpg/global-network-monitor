@@ -10,7 +10,7 @@ type Result struct {
 	LatencyMS int64
 }
 
-func CheckUrl(url string) (Result, error) {
+func CheckURL(url string) (Result, error) {
 	start := time.Now()
 	resp, err := http.Get(url)
 	if err != nil {
