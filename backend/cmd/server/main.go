@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strings"
+	"sync"
 
 	"github.com/sinkainc3-jpg/global-network-monitor/backend/internal/checker"
 )
@@ -50,29 +51,37 @@ func main() {
 			Status    int    `json:"status"`
 			LatencyMS int64  `json:"latency_ms"`
 		}
-		results := make([]Response, 0)
+		ch := make(chan Response)
+		var wg sync.WaitGroup
+		wg.Add(len(urls))
 		for _, u := range urls {
-			result, err := checker.CheckURL(u)
-			if err != nil {
-				results = append(results, Response{
-					URL:       u,
-					Reachable: false,
-					Status:    0,
-					LatencyMS: 0,
-				})
-				continue
-			}
-			results = append(results, Response{
-				URL:       u,
-				Reachable: result.Reachable,
-				Status:    result.Status,
-				LatencyMS: result.LatencyMS,
-			})
+			go func(url string) {
+				defer wg.Done()
+				result, err := checker.CheckURL(url)
+				if err != nil {
+					ch <- Response{URL: url, Reachable: false, Status: 0, LatencyMS: result.LatencyMS}
+					return
+				}
+				ch <- Response{
+					URL:       url,
+					Reachable: result.Reachable,
+					Status:    result.Status,
+					LatencyMS: result.LatencyMS,
+				}
+			}(u)
+		}
+		go func() {
+			wg.Wait()
+			close(ch)
+		}()
+		var results []Response
+		for res := range ch {
+			results = append(results, res)
 		}
 
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(results)
-	})
 
+	})
 	http.ListenAndServe(":8080", nil)
 }
