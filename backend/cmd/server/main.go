@@ -83,5 +83,7 @@ func main() {
 		json.NewEncoder(w).Encode(results)
 
 	})
+	fs := http.FileServer(http.Dir("./web"))
+	http.Handle("/", fs)
 	http.ListenAndServe(":8080", nil)
 }
