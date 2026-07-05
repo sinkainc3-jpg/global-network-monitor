@@ -17,8 +17,7 @@ The tool sends a request to the website and checks:
 ## Installation
 
 ```bash
-git clone https://github.com/yourname/project
-cd project
-pip install -r requirements.txt
-python main.py
+git clone https://github.com/sinkainc3-jpg/global-network-monitor
+cd ./global-network-monitor/backend
+go run ./cmd/server
 
